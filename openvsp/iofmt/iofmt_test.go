@@ -4,12 +4,17 @@ package iofmt_test
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
 	"oblikovati.org/openvsp/openvsp/geom"
 	"oblikovati.org/openvsp/openvsp/iofmt"
 )
+
+type errWriter struct{}
+
+func (errWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
 
 func TestExportFormatsAndPointCloud(t *testing.T) {
 	grid, err := geom.BuildEllipsoid("E1", 2, 1, 1, 8, 12)
@@ -38,5 +43,27 @@ func TestExportFormatsAndPointCloud(t *testing.T) {
 	pts, err := iofmt.ReadPointCloudPTS(strings.NewReader("3\n0 0 0\n1 2 3\n4 5 6\n"))
 	if err != nil || len(pts) != 3 || pts[1].Y != 2 {
 		t.Fatalf("ReadPointCloudPTS: %+v, %v", pts, err)
+	}
+	if _, err := iofmt.ReadPointCloudPTS(strings.NewReader("empty\n")); err == nil {
+		t.Fatal("expected error on empty point cloud")
+	}
+	var emptySVG bytes.Buffer
+	if err := iofmt.WriteSVGProjection(&emptySVG, &geom.TMesh{}); err != nil {
+		t.Fatalf("empty SVG failed: %v", err)
+	}
+	if err := iofmt.WriteSTL(errWriter{}, "E1", m); err == nil {
+		t.Fatal("expected STL write error")
+	}
+	if err := iofmt.WriteOBJ(errWriter{}, "E1", m); err == nil {
+		t.Fatal("expected OBJ write error")
+	}
+	if err := iofmt.WriteCart3DTRI(errWriter{}, m); err == nil {
+		t.Fatal("expected TRI write error")
+	}
+	if err := iofmt.WriteVTK(errWriter{}, "E1", m, nil); err == nil {
+		t.Fatal("expected VTK write error")
+	}
+	if err := iofmt.WriteSVGProjection(errWriter{}, m); err == nil {
+		t.Fatal("expected SVG write error")
 	}
 }

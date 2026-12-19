@@ -62,11 +62,20 @@ func TestEngineFullWorkflowAndAutomation(t *testing.T) {
 	}
 
 	// Drive UI events off-thread and drain cleanly in Shutdown.
-	ev1, _ := json.Marshal(wire.CommandStartedEvent{Type: wire.EventCommandStarted, Command: ui.CmdAddWing})
-	ev2, _ := json.Marshal(wire.CommandStartedEvent{Type: wire.EventCommandStarted, Command: ui.CmdRunCompGeom})
-	ev3, _ := json.Marshal(wire.CommandStartedEvent{Type: wire.EventCommandStarted, Command: ui.CmdRunVSPAERO})
-	eng.Notify(ev1)
-	eng.Notify(ev2)
-	eng.Notify(ev3)
+	for _, cmd := range []string{
+		ui.CmdAddWing, ui.CmdAddFuselage, ui.CmdAddPod, ui.CmdAddPropeller,
+		ui.CmdRunCompGeom, ui.CmdRunVSPAERO, ui.CmdHandoffCCX, ui.CmdHandoffElmer,
+	} {
+		ev, _ := json.Marshal(wire.CommandStartedEvent{Type: wire.EventCommandStarted, Command: cmd})
+		eng.Notify(ev)
+	}
+	evPanel, _ := json.Marshal(wire.PanelValueChangedEvent{
+		Type: wire.EventPanelValueChanged, ControlId: "parm:WING_1_SPAN", Value: "14.5",
+	})
+	evBrowser, _ := json.Marshal(wire.BrowserNodeEvent{
+		Type: wire.EventBrowserNode, Node: "comp:WING_1", Gesture: "select",
+	})
+	eng.Notify(evPanel)
+	eng.Notify(evBrowser)
 	eng.Shutdown()
 }

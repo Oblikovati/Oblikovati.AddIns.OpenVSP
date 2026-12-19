@@ -82,3 +82,30 @@ func TestBuildPodplaneOracleModel(t *testing.T) {
 		t.Fatalf("podplane has %d components, want 4", len(built))
 	}
 }
+
+func TestPropellerHumanFuselageAxialSymmetryAndEvalUV(t *testing.T) {
+	veh := model.NewVehicle("V2", "Multi", model.UnitM)
+	for _, tn := range []string{"Propeller", "Human", "Fuselage", "Pod", "Ellipsoid"} {
+		c := &model.Component{ID: "C_" + tn, Name: tn, TypeName: tn, Parms: model.NewParmContainer("C_"+tn, tn)}
+		if tn == "Propeller" {
+			c.Parms.Add(model.NewDoubleParm("AX", c.ID, "Sym", "Sym_Axial_Flag", 1, 0, 3))
+			c.Parms.Add(model.NewDoubleParm("RN", c.ID, "Sym", "Sym_Rot_N", 3, 1, 12))
+		}
+		veh.AddComponent(c)
+	}
+	built, err := geom.BuildVehicle(veh, 0)
+	if err != nil || len(built) != 5 {
+		t.Fatalf("BuildVehicle multi: %v, len=%d", err, len(built))
+	}
+	if len(built[0].Meshes) != 3 {
+		t.Fatalf("expected 3 axial propeller blades, got %d", len(built[0].Meshes))
+	}
+	pt := built[2].Grid.EvalUV(0.5, 0.25)
+	if pt.Len() == 0 {
+		t.Fatal("EvalUV returned zero on fuselage midpoint")
+	}
+	sym := geom.SymmetrySpec{PlanarXY: true, PlanarXZ: true, PlanarYZ: true, AxialAxis: 2, AxialCount: 2}
+	if len(geom.ExpandSymmetry(built[2].Meshes[0], sym)) < 8 {
+		t.Fatal("expected full planar+axial symmetry expansion")
+	}
+}

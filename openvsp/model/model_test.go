@@ -145,4 +145,16 @@ func TestLinearLinksModesPresetsAndSync(t *testing.T) {
 	if len(v.ComponentsInSet(1)) != 1 {
 		t.Fatalf("expected 1 component in Shown set")
 	}
+	if _, ok := v.ComponentByID("W1"); !ok {
+		t.Fatal("ComponentByID failed")
+	}
+	if err := v.ApplyMode("MISSING"); err == nil {
+		t.Fatal("expected error on missing mode")
+	}
+	if err := v.ApplyPreset("X", "Y"); err == nil {
+		t.Fatal("expected error on missing preset")
+	}
+	if wing.Parms.Float("XSec", "Missing", 7.5) != 7.5 {
+		t.Fatal("Float fallback mismatch")
+	}
 }

@@ -44,3 +44,39 @@ func TestMat4TransformsAndLoftSurface(t *testing.T) {
 		t.Fatalf("loft mid X = %v, want 1.0", mid.X)
 	}
 }
+
+func TestVec2Vec3BBoxHermiteAndRotations(t *testing.T) {
+	v2 := math3.Vec2{X: 3, Y: 4}.Add(math3.Vec2{X: 0, Y: 0}).Sub(math3.Vec2{}).Scale(1)
+	if math.Abs(v2.Len()-5) > 1e-9 {
+		t.Fatalf("Vec2.Len = %v", v2.Len())
+	}
+	a := math3.Vec3{X: 1, Y: 0, Z: 0}
+	b := math3.Vec3{X: 0, Y: 1, Z: 0}
+	if a.Cross(b).Norm().Z != 1 || a.Dist(b) <= 1 || a.Lerp(b, 0.5).X != 0.5 {
+		t.Fatal("Vec3 algebra mismatch")
+	}
+	var bb math3.BBox
+	bb.Expand(a)
+	bb.Expand(b)
+	if bb.Size().X != 1 {
+		t.Fatalf("BBox size = %+v", bb.Size())
+	}
+	rx := math3.RotateX(math3.DegToRad(90))
+	ry := math3.RotateY(math3.DegToRad(90))
+	if rx.ApplyVec(math3.Vec3{Y: 1}).Z < 0.99 || ry.ApplyVec(math3.Vec3{Z: 1}).X < 0.99 {
+		t.Fatal("RotateX/RotateY mismatch")
+	}
+	if math.Abs(math3.RadToDeg(math.Pi)-180) > 1e-9 {
+		t.Fatal("RadToDeg mismatch")
+	}
+	h := math3.EvalCubicHermite(math3.Vec3{}, math3.Vec3{X: 2}, math3.Vec3{X: 1}, math3.Vec3{X: 1}, 0.5)
+	if math.Abs(h.X-1) > 1e-9 {
+		t.Fatalf("Hermite midpoint = %+v", h)
+	}
+	if _, err := math3.UniformClampedKnots(2, 3); err == nil {
+		t.Fatal("expected knot error")
+	}
+	if _, err := math3.LoftSurface(nil, 3, 3); err == nil {
+		t.Fatal("expected LoftSurface error")
+	}
+}

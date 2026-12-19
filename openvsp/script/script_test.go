@@ -58,3 +58,26 @@ func TestWhileLoopAndStepBudget(t *testing.T) {
 		t.Fatal("expected step budget exceeded error")
 	}
 }
+
+func TestScriptOperatorsBuiltinsAndErrors(t *testing.T) {
+	vm := script.NewVM(nil)
+	vm.Funcs["custom"] = func(a []float64) (float64, error) { return a[0] * 3, nil }
+	code := `
+		double a = pow(2, 3) + min(4, 9) + max(1, 5) + atan2(1, 1);
+		double b = custom(4) + rad2deg(PI) + abs(-3) + sqrt(9) + exp(0) + log(1);
+		bool ok = (a > 0 && b >= 0) || (1 != 2 && !(false)) && (2 <= 2) && (3 == 3);
+		double m = 10 % 3;
+		if (false) { m = 99; } else { m = -m; }
+	`
+	if err := vm.Run(code); err != nil {
+		t.Fatalf("Run operators/builtins: %v", err)
+	}
+	if vm.Vars["ok"] != 1 || vm.Vars["m"] != -1 {
+		t.Fatalf("unexpected vars: ok=%v m=%v", vm.Vars["ok"], vm.Vars["m"])
+	}
+	for _, bad := range []string{"1 / 0;", "unknownVar;", "unknownFn(1);", `"unterminated`, "@"} {
+		if err := vm.Run(bad); err == nil {
+			t.Errorf("expected error for %q", bad)
+		}
+	}
+}

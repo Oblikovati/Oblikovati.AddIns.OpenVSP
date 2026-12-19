@@ -87,3 +87,28 @@ func TestBodyCurvesModifyAndSkinning(t *testing.T) {
 		t.Fatalf("C1 midpoint tangent X = %v, want 1.0", tans[1][0].X)
 	}
 }
+
+func TestAllCurveKindsAndFlapModify(t *testing.T) {
+	specs := []xsec.Spec{
+		{Kind: xsec.KindPoint},
+		{Kind: xsec.KindEllipse, Width: 3, Height: 2},
+		{Kind: xsec.KindRoundRect, Width: 2, Height: 1, Radius: 0.2},
+		{Kind: xsec.KindGeneralFuse, Width: 2, Height: 2, MaxWLoc: 0.2},
+		{Kind: xsec.KindFourDigit, Chord: 1, ThickChord: 0.12, Camber: 0.04, CamberLoc: 0.4, SharpTE: true, Modify: xsec.ModifySpec{FlapHingeX: 0.7, FlapAngleDeg: 15}},
+		{Kind: xsec.KindBiconvex, Chord: 1, ThickChord: 0.08},
+		{Kind: xsec.KindWedge, Chord: 1, ThickChord: 0.08, CamberLoc: 0.4},
+		{Kind: xsec.KindCST, Chord: 1, CSTUpper: []float64{0.15, 0.15}, CSTLower: []float64{-0.15, -0.15}},
+		{Kind: xsec.KindEditCurve, FilePoints: []math3.Vec2{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}, {X: 0, Y: 0}}},
+	}
+	for _, s := range specs {
+		if _, err := s.Sample(24); err != nil {
+			t.Errorf("Sample(%s) failed: %v", s.Kind, err)
+		}
+	}
+	if _, ok := (xsec.Spec{Kind: xsec.KindEllipse, Width: 2, Height: 1}).ExactNURBS(); !ok {
+		t.Fatal("Ellipse ExactNURBS failed")
+	}
+	if _, err := (xsec.Spec{Kind: xsec.KindCircle}).Sample(2); err == nil {
+		t.Fatal("expected sample count error")
+	}
+}
