@@ -31,6 +31,7 @@ type eventHeader struct {
 type Engine struct {
 	client   *client.Client
 	mu       sync.Mutex
+	eventMu  sync.Mutex
 	closed   bool
 	wg       sync.WaitGroup
 	vehicle  *model.Vehicle
@@ -99,6 +100,8 @@ func (e *Engine) enterWorker() bool {
 }
 
 func (e *Engine) handleEvent(evType string, raw []byte) {
+	e.eventMu.Lock()
+	defer e.eventMu.Unlock()
 	switch evType {
 	case wire.EventCommandStarted:
 		var ev wire.CommandStartedEvent

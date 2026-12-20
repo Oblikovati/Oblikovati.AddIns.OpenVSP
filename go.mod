@@ -7,4 +7,4 @@ module oblikovati.org/openvsp
 
 go 1.27.0
 
-require oblikovati.org/api v0.170.0
+require oblikovati.org/api v0.171.0

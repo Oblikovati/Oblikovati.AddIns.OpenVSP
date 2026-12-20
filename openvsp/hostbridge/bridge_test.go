@@ -74,3 +74,32 @@ func TestHostBridgeRenderSyncPersistAndHandoff(t *testing.T) {
 		}
 	}
 }
+
+func TestV0171APIExtensionWrappers(t *testing.T) {
+	fake := &fakeBridgeCaller{}
+	cli := client.New(fake)
+
+	bc := &geom.BuiltComponent{ComponentID: "W1", Name: "Wing", AssociativeID: "vsp_w1"}
+	base := hostbridge.BuildBaseFeatureArgs(bc, 5, []string{"WingSpan"})
+	if base.ClientID != "org.oblikovati.openvsp" || base.ClientFeatureID != "vsp_w1" {
+		t.Fatalf("unexpected base feature args: %+v", base)
+	}
+	if _, err := hostbridge.StitchTransientBodies(cli, []int{1, 2}, 1e-4, false); err != nil {
+		t.Fatalf("StitchTransientBodies: %v", err)
+	}
+	if _, err := hostbridge.SplitSubSurfaceZones(cli, 5, []geom.SubSurfaceZone{{ID: "FLAP", UMin: 0.2, UMax: 0.8, WMin: 0.7, WMax: 1.0}}); err != nil {
+		t.Fatalf("SplitSubSurfaceZones: %v", err)
+	}
+	if _, err := hostbridge.BeginViewportUVPick(cli, "p1", "Pick wing surface"); err != nil {
+		t.Fatalf("BeginViewportUVPick: %v", err)
+	}
+	if _, err := hostbridge.SetViewportClipPlanes(cli, nil, true); err != nil {
+		t.Fatalf("SetViewportClipPlanes: %v", err)
+	}
+	if _, err := hostbridge.QueryAssemblyMassProperties(cli, 0.2, nil); err != nil {
+		t.Fatalf("QueryAssemblyMassProperties: %v", err)
+	}
+	if _, err := hostbridge.ExportScopedIGES(cli, "wing.igs", 1, []string{"B1"}, model.UnitM); err != nil {
+		t.Fatalf("ExportScopedIGES: %v", err)
+	}
+}

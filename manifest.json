@@ -5,7 +5,7 @@
   "description": "Parametric aerospace geometry synthesis, design-intent linking, aerodynamic solvers, surface meshing, structural layouts, and associative MCAD B-Rep promotion for Oblikovati.",
   "license": "Apache-2.0",
   "sourceRepo": "https://github.com/Oblikovati/Oblikovati.AddIns.OpenVSP",
-  "apiCompat": "0.170",
+  "apiCompat": "0.171",
   "uiTier": "workbench",
   "iconSvg": "icon.svg",
   "capabilities": [
