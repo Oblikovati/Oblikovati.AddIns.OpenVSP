@@ -147,6 +147,18 @@ func (e *Engine) addAndRender(typeName string) {
 	e.rebuildAndRefresh(comp)
 }
 
+func (e *Engine) scheduleRefresh(comp *model.Component) {
+	if !e.enterWorker() {
+		return
+	}
+	go func() {
+		defer e.wg.Done()
+		e.eventMu.Lock()
+		defer e.eventMu.Unlock()
+		e.rebuildAndRefresh(comp)
+	}()
+}
+
 func (e *Engine) addDefaultComponent(typeName string) *model.Component {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -163,20 +175,42 @@ func (e *Engine) addDefaultComponent(typeName string) *model.Component {
 func seedDefaultParms(c *model.Component) {
 	switch c.TypeName {
 	case "Wing":
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_SPAN", c.ID, "XSec_1", "Span", 6.0, 0.1, 200))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_RC", c.ID, "XSec_1", "Root_Chord", 2.0, 0.05, 50))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_TC", c.ID, "XSec_1", "Tip_Chord", 1.0, 0.05, 50))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_SWP", c.ID, "XSec_1", "Sweep", 15.0, -45, 75))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_SYM", c.ID, "Sym", "Sym_Planar_Flag", 2, 0, 7))
+		seedWingParms(c)
 	case "Pod":
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_LEN", c.ID, "Design", "Length", 8.0, 0.1, 200))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_FR", c.ID, "Design", "FineRatio", 8.0, 1.0, 40))
+		seedPodParms(c)
 	case "Propeller":
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_DIA", c.ID, "Design", "Diameter", 2.0, 0.1, 20))
-		c.Parms.Add(model.NewDoubleParm(c.ID+"_B34", c.ID, "Design", "Beta34", 25.0, 0, 75))
+		seedPropParms(c)
 	default:
 		c.Parms.Add(model.NewDoubleParm(c.ID+"_LEN", c.ID, "Design", "Length", 12.0, 0.2, 200))
 	}
+}
+
+func seedWingParms(c *model.Component) {
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_SPAN", c.ID, "XSec_1", "Span", 6.0, 0.1, 200))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_RC", c.ID, "XSec_1", "Root_Chord", 2.0, 0.05, 50))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_TC", c.ID, "XSec_1", "Tip_Chord", 1.0, 0.05, 50))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_SWP", c.ID, "XSec_1", "Sweep", 15.0, -45, 75))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_DIH", c.ID, "XSec_1", "Dihedral", 3.0, -30, 45))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_XLOC", c.ID, "XForm", "X_Location", 3.6, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_SYM", c.ID, "Sym", "Sym_Planar_Flag", 2, 0, 7))
+}
+
+func seedPodParms(c *model.Component) {
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_LEN", c.ID, "Design", "Length", 3.2, 0.1, 200))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_FR", c.ID, "Design", "FineRatio", 6.0, 1.0, 40))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_XLOC", c.ID, "XForm", "X_Location", 3.2, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_YLOC", c.ID, "XForm", "Y_Location", 2.4, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_ZLOC", c.ID, "XForm", "Z_Location", -0.45, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_SYM", c.ID, "Sym", "Sym_Planar_Flag", 2, 0, 7))
+}
+
+func seedPropParms(c *model.Component) {
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_DIA", c.ID, "Design", "Diameter", 1.8, 0.1, 20))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_B34", c.ID, "Design", "Beta34", 25.0, 0, 75))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_XLOC", c.ID, "XForm", "X_Location", 3.0, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_YLOC", c.ID, "XForm", "Y_Location", 2.4, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_ZLOC", c.ID, "XForm", "Z_Location", -0.45, -100, 100))
+	c.Parms.Add(model.NewDoubleParm(c.ID+"_SYM", c.ID, "Sym", "Sym_Planar_Flag", 2, 0, 7))
 }
 
 func (e *Engine) handlePanelValue(ev wire.PanelValueChangedEvent) {

@@ -138,7 +138,7 @@ func buildInspectorControls(comp *model.Component, unit model.VehicleUnit) []wir
 				Value: fmt.Sprintf("%.4g", p.Value),
 				Min:   p.Lower,
 				Max:   p.Upper,
-				Unit:  unit.String(),
+				Unit:  parmUnitLabel(p.Name, unit),
 			})
 		}
 	}
@@ -149,6 +149,17 @@ func buildInspectorControls(comp *model.Component, unit model.VehicleUnit) []wir
 		CommandID: CmdRunVSPAERO,
 	})
 	return rows
+}
+
+func parmUnitLabel(name string, unit model.VehicleUnit) string {
+	switch name {
+	case "Sweep", "Dihedral", "Twist", "Beta34", "X_Rotation", "Y_Rotation", "Z_Rotation":
+		return "deg"
+	case "FineRatio", "Sym_Planar_Flag", "Sym_Axial_Flag", "Sym_Rot_N", "NumBlade", "Scale":
+		return ""
+	default:
+		return unit.String()
+	}
 }
 
 // ShowCompGeomResults populates the Bottom-dock Results Viewer table.

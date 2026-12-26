@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"oblikovati.org/api/client"
 	"oblikovati.org/api/types"
@@ -26,25 +27,44 @@ const (
 	GraphicsPrefix = "openvsp.geom."
 	// AeroOverlayID is the ClientGraphics group ID for VSPAERO Delta-Cp flood plots.
 	AeroOverlayID = "openvsp.aero.cp"
+	// AeroLegendID is the ViewportLegend HUD card ID for VSPAERO Delta-Cp plots.
+	AeroLegendID = "openvsp.aero.cp.legend"
 )
 
 // RenderVehiclePreview pushes tessellated meshes of all built components to the
-// host viewport in centimeter database units (ADR-0004, ADR-0007).
+// host viewport in centimeter database units (ADR-0004, ADR-0007), removing any
+// stale OpenVSP geometry groups left over from earlier vehicles or deletions.
 //
 //	err := hostbridge.RenderVehiclePreview(cli, built, veh.Unit)
 func RenderVehiclePreview(c *client.Client, built []*geom.BuiltComponent, unit model.VehicleUnit) error {
 	scale := unit.CentimetersPerUnit()
 	color := []float32{0.68, 0.76, 0.86, 0.92}
+	active := make(map[string]bool, len(built))
 	for _, bc := range built {
 		coords, indices := flattenBuiltMeshes(bc.Meshes, scale)
 		if len(indices) == 0 {
 			continue
 		}
-		if _, err := c.Graphics().AddMesh(GraphicsPrefix+bc.ComponentID, coords, indices, color); err != nil {
+		cid := GraphicsPrefix + bc.ComponentID
+		active[cid] = true
+		if _, err := c.Graphics().AddMesh(cid, coords, indices, color); err != nil {
 			return fmt.Errorf("hostbridge: render component %q: %w", bc.ComponentID, err)
 		}
 	}
+	pruneStaleGeomGroups(c, active)
 	return nil
+}
+
+func pruneStaleGeomGroups(c *client.Client, active map[string]bool) {
+	list, err := c.Graphics().List()
+	if err != nil {
+		return
+	}
+	for _, g := range list.Groups {
+		if strings.HasPrefix(g.ClientId, GraphicsPrefix) && !active[g.ClientId] {
+			_ = c.Graphics().Delete(g.ClientId)
+		}
+	}
 }
 
 func flattenBuiltMeshes(meshes []*geom.TMesh, scale float64) ([]float64, []int) {
@@ -87,7 +107,30 @@ func RenderAeroCpOverlay(c *client.Client, plates []analysis.DegenPlate, deltaCp
 			}},
 		}},
 	}
-	_, err := c.Graphics().Set(args)
+	if _, err := c.Graphics().Set(args); err != nil {
+		return err
+	}
+	return setAeroCpLegend(c, lo, hi)
+}
+
+func setAeroCpLegend(c *client.Client, lo, hi float64) error {
+	vis := true
+	spec := wire.ViewportLegendSpec{
+		ID:         AeroLegendID,
+		ClientID:   AeroOverlayID,
+		Title:      "Delta Cp",
+		Unit:       "-",
+		MapperName: types.ColormapCoolWarm,
+		Min:        lo,
+		Max:        hi,
+		TickCount:  5,
+		ShowPeak:   true,
+		PeakValue:  &hi,
+		MinValue:   &lo,
+		Placement:  types.LegendLowerRight,
+		Visible:    &vis,
+	}
+	_, err := c.Graphics().SetLegend(spec)
 	return err
 }
 
@@ -104,8 +147,9 @@ func buildCpTriBuffers(plates []analysis.DegenPlate, cp []float64, scale, lo, hi
 			}
 			r, g, b := CoolwarmRGB(normalizeScalar(val, lo, hi))
 			base := len(coords) / 3
+			liftZ := 0.25 * math.Max(q[1].Dist(q[0]), 0.1)
 			for _, p := range q {
-				coords = append(coords, p.X*scale, p.Y*scale, p.Z*scale)
+				coords = append(coords, p.X*scale, p.Y*scale, (p.Z+liftZ)*scale)
 				colors = append(colors, r, g, b, 0.95)
 			}
 			indices = append(indices, base, base+1, base+2, base, base+2, base+3)

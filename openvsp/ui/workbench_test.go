@@ -31,6 +31,8 @@ func TestWorkbenchRegistrationAndPanels(t *testing.T) {
 	veh := model.NewVehicle("V1", "Trainer", model.UnitM)
 	wing := &model.Component{ID: "W1", Name: "MainWing", TypeName: "Wing", Parms: model.NewParmContainer("W1", "MainWing")}
 	wing.Parms.Add(model.NewDoubleParm("P1", "W1", "XSec_1", "Span", 10, 0.1, 100))
+	wing.Parms.Add(model.NewDoubleParm("P2", "W1", "XSec_1", "Sweep", 15, -45, 75))
+	wing.Parms.Add(model.NewDoubleParm("P3", "W1", "Sym", "Sym_Planar_Flag", 2, 0, 7))
 	veh.AddComponent(wing)
 
 	if err := ui.RefreshVehicleBrowser(cli, veh); err != nil {

@@ -7,6 +7,7 @@ package analysis
 
 import (
 	"math"
+	"strings"
 
 	"oblikovati.org/openvsp/openvsp/geom"
 	"oblikovati.org/openvsp/openvsp/math3"
@@ -217,14 +218,16 @@ type DegenPlate struct {
 	Normals     []math3.Vec3
 }
 
-// BuildDegenGeom extracts degenerate camber plates from built lifting components.
+// BuildDegenGeom extracts transformed, symmetric degenerate camber plates from
+// built lifting components (preferring Wing components for VLM stability).
 func BuildDegenGeom(built []*geom.BuiltComponent) []DegenPlate {
+	targets := selectLiftingComponents(built)
 	var plates []DegenPlate
-	for _, bc := range built {
+	for _, bc := range targets {
 		if bc.Grid == nil || len(bc.Grid.Rings) < 2 {
 			continue
 		}
-		plate := extractCamberPlate(bc.ComponentID, bc.Grid)
+		plate := extractCamberPlate(bc)
 		if len(plate.Quads) > 0 {
 			plates = append(plates, plate)
 		}
@@ -232,23 +235,66 @@ func BuildDegenGeom(built []*geom.BuiltComponent) []DegenPlate {
 	return plates
 }
 
-func extractCamberPlate(compID string, g *geom.LoftGrid) DegenPlate {
+func selectLiftingComponents(built []*geom.BuiltComponent) []*geom.BuiltComponent {
+	var wings []*geom.BuiltComponent
+	for _, bc := range built {
+		if strings.EqualFold(bc.TypeName, "wing") {
+			wings = append(wings, bc)
+		}
+	}
+	if len(wings) > 0 {
+		return wings
+	}
+	return built
+}
+
+func extractCamberPlate(bc *geom.BuiltComponent) DegenPlate {
+	g := bc.Grid
 	nu := len(g.Rings)
-	nv := len(g.Rings[0])
-	half := nv / 2
-	plate := DegenPlate{ComponentID: compID}
+	xf := bc.XForm.Matrix()
+	plate := DegenPlate{ComponentID: bc.ComponentID}
+	const nSpan, nChord = 8, 4
 	for i := 0; i < nu-1; i++ {
-		for j := 0; j < half; j++ {
-			p00 := g.Rings[i][j].Lerp(g.Rings[i][nv-1-j], 0.5)
-			p01 := g.Rings[i][j+1].Lerp(g.Rings[i][nv-2-j], 0.5)
-			p11 := g.Rings[i+1][j+1].Lerp(g.Rings[i+1][nv-2-j], 0.5)
-			p10 := g.Rings[i+1][j].Lerp(g.Rings[i+1][nv-1-j], 0.5)
-			n := p10.Sub(p00).Cross(p01.Sub(p00)).Norm()
-			plate.Quads = append(plate.Quads, [4]math3.Vec3{p00, p01, p11, p10})
-			plate.Normals = append(plate.Normals, n)
+		le0, te0 := ringLETE(g.Rings[i], xf)
+		le1, te1 := ringLETE(g.Rings[i+1], xf)
+		appendSubdividedQuads(&plate, le0, te0, le1, te1, nSpan, nChord)
+		if bc.XForm.Symmetry.PlanarXZ {
+			appendSubdividedQuads(&plate, mirrorY(le1), mirrorY(te1), mirrorY(le0), mirrorY(te0), nSpan, nChord)
 		}
 	}
 	return plate
+}
+
+func ringLETE(ring []math3.Vec3, xf math3.Mat4) (math3.Vec3, math3.Vec3) {
+	le, te := ring[0], ring[0]
+	for _, p := range ring[1:] {
+		if p.X < le.X {
+			le = p
+		}
+		if p.X > te.X {
+			te = p
+		}
+	}
+	return xf.Apply(le), xf.Apply(te)
+}
+
+func mirrorY(p math3.Vec3) math3.Vec3 {
+	return math3.Vec3{X: p.X, Y: -p.Y, Z: p.Z}
+}
+
+func appendSubdividedQuads(plate *DegenPlate, le0, te0, le1, te1 math3.Vec3, nSpan, nChord int) {
+	for s := 0; s < nSpan; s++ {
+		s0, s1 := float64(s)/float64(nSpan), float64(s+1)/float64(nSpan)
+		aLE, aTE := le0.Lerp(le1, s0), te0.Lerp(te1, s0)
+		bLE, bTE := le0.Lerp(le1, s1), te0.Lerp(te1, s1)
+		for c := 0; c < nChord; c++ {
+			c0, c1 := float64(c)/float64(nChord), float64(c+1)/float64(nChord)
+			q := [4]math3.Vec3{aLE.Lerp(aTE, c0), aLE.Lerp(aTE, c1), bLE.Lerp(bTE, c1), bLE.Lerp(bTE, c0)}
+			n := q[1].Sub(q[0]).Cross(q[3].Sub(q[0])).Norm()
+			plate.Quads = append(plate.Quads, q)
+			plate.Normals = append(plate.Normals, n)
+		}
+	}
 }
 
 func min3(a, b, c float64) float64 { return math.Min(a, math.Min(b, c)) }

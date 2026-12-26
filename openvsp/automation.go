@@ -8,11 +8,20 @@ import (
 	"fmt"
 	"strings"
 
+	"oblikovati.org/api/wire"
 	"oblikovati.org/openvsp/openvsp/aero"
 	"oblikovati.org/openvsp/openvsp/analysis"
 	"oblikovati.org/openvsp/openvsp/geom"
+	"oblikovati.org/openvsp/openvsp/model"
 	"oblikovati.org/openvsp/openvsp/vsp3"
 )
+
+type vehicleSummaryReply struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Unit       string   `json:"unit"`
+	Components []string `json:"components"`
+}
 
 // Automation handles cross-add-in ObkAddInAutomation RPC calls purely on
 // mutex-guarded in-memory state (never calling ObkHostCall synchronously).
@@ -20,6 +29,8 @@ import (
 //	resp, err := eng.Automation("openvsp.ping", nil)
 func (e *Engine) Automation(method string, req []byte) ([]byte, error) {
 	switch method {
+	case wire.AutomationDescribe:
+		return json.Marshal(DescribeAutomation())
 	case "openvsp.ping":
 		return json.Marshal(map[string]string{"status": "ok", "addin": "org.oblikovati.openvsp"})
 	case "openvsp.vehicle.summary":
@@ -35,7 +46,7 @@ func (e *Engine) Automation(method string, req []byte) ([]byte, error) {
 	case "openvsp.vsp3.import":
 		return e.autoImportVSP3(req)
 	default:
-		return nil, fmt.Errorf("openvsp: unknown automation method %q, expected openvsp.*", method)
+		return nil, fmt.Errorf("openvsp: unknown automation method %q, expected openvsp.* or %s", method, wire.AutomationDescribe)
 	}
 }
 
@@ -46,11 +57,11 @@ func (e *Engine) autoVehicleSummary() ([]byte, error) {
 	for _, c := range e.vehicle.Components {
 		names = append(names, c.Name)
 	}
-	return json.Marshal(map[string]any{
-		"id":         e.vehicle.ID,
-		"name":       e.vehicle.Name,
-		"unit":       e.vehicle.Unit.String(),
-		"components": names,
+	return json.Marshal(vehicleSummaryReply{
+		ID:         e.vehicle.ID,
+		Name:       e.vehicle.Name,
+		Unit:       e.vehicle.Unit.String(),
+		Components: names,
 	})
 }
 
@@ -67,6 +78,7 @@ func (e *Engine) autoAddComponent(req []byte) ([]byte, error) {
 		args.TypeName = "Wing"
 	}
 	comp := e.addDefaultComponent(args.TypeName)
+	e.scheduleRefresh(comp)
 	return json.Marshal(map[string]string{"id": comp.ID, "name": comp.Name, "typeName": comp.TypeName})
 }
 
@@ -124,6 +136,12 @@ func (e *Engine) autoImportVSP3(req []byte) ([]byte, error) {
 	}
 	e.mu.Lock()
 	e.vehicle = veh
+	var first *model.Component
+	if len(veh.Components) > 0 {
+		first = veh.Components[0]
+		e.selected = first.ID
+	}
 	e.mu.Unlock()
+	e.scheduleRefresh(first)
 	return json.Marshal(map[string]int{"components": len(veh.Components)})
 }

@@ -41,8 +41,8 @@ func StitchTransientBodies(c *client.Client, handles []int, tolCm float64, asSur
 }
 
 // SplitSubSurfaceZones imprints OpenVSP Sub-Surface Zone UV loops onto a
-// transient B-Rep body while preserving AssociativeIDs (v0.171.0).
-func SplitSubSurfaceZones(c *client.Client, handle int, zones []geom.SubSurfaceZone) (wire.BrepSplitFacesResult, error) {
+// specific face of a transient B-Rep body while preserving AssociativeIDs (v0.171.0).
+func SplitSubSurfaceZones(c *client.Client, handle int, faceKey string, zones []geom.SubSurfaceZone) (wire.BrepSplitFacesResult, error) {
 	curves := make([]wire.BrepUVCurve2D, 0, len(zones))
 	for _, z := range zones {
 		curves = append(curves, wire.BrepUVCurve2D{
@@ -56,6 +56,7 @@ func SplitSubSurfaceZones(c *client.Client, handle int, zones []geom.SubSurfaceZ
 	}
 	return c.TransientBRep().SplitFaces(wire.BrepSplitFacesArgs{
 		Target:                 wire.BrepBodyRef{Handle: handle},
+		FaceKeys:               []string{faceKey},
 		UVCurves:               curves,
 		PreserveAssociativeIDs: true,
 	})

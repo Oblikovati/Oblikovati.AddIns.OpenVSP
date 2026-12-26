@@ -15,7 +15,7 @@ endif
 LIB := oblikovati-openvsp.$(EXT)
 WASM := oblikovati-openvsp.wasm
 OUT ?= build
-ADDINS_DIR ?= ../Oblikovati/head/addins
+ADDINS_DIR ?= ../oblikovati-rust/target/debug/addins
 HDR := include/oblikovati_addin.h
 
 .PHONY: sync-header build build-wasm install test test-race lint spdx clean ci-local

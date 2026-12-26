@@ -39,6 +39,7 @@ func BuildComponent(c *model.Component) (*BuiltComponent, error) {
 		ComponentID:   c.ID,
 		Name:          c.Name,
 		TypeName:      c.TypeName,
+		XForm:         xf,
 		Grid:          grid,
 		Surface:       surf,
 		Meshes:        meshes,

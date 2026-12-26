@@ -205,6 +205,7 @@ type BuiltComponent struct {
 	ComponentID   string
 	Name          string
 	TypeName      string
+	XForm         XFormSpec
 	Grid          *LoftGrid
 	Surface       *math3.NURBSSurface
 	Meshes        []*TMesh

@@ -20,6 +20,9 @@ type fakeBridgeCaller struct {
 
 func (f *fakeBridgeCaller) Call(method string, _ []byte) ([]byte, error) {
 	f.methods = append(f.methods, method)
+	if method == wire.MethodClientGraphicsList {
+		return []byte(`{"groups":[{"clientId":"openvsp.geom.STALE_1"}]}`), nil
+	}
 	return []byte(`{"ok":true,"result":{}}`), nil
 }
 
@@ -60,10 +63,12 @@ func TestHostBridgeRenderSyncPersistAndHandoff(t *testing.T) {
 	}
 
 	want := map[string]bool{
-		wire.MethodClientGraphicsSet:    false,
-		wire.MethodParametersSet:        false,
-		wire.MethodAttributesSet:        false,
-		wire.MethodAddInsCallAutomation: false,
+		wire.MethodClientGraphicsSet:       false,
+		wire.MethodClientGraphicsDelete:    false,
+		wire.MethodClientGraphicsSetLegend: false,
+		wire.MethodParametersSet:           false,
+		wire.MethodAttributesSet:           false,
+		wire.MethodAddInsCallAutomation:    false,
 	}
 	for _, m := range fake.methods {
 		want[m] = true
@@ -87,7 +92,7 @@ func TestV0171APIExtensionWrappers(t *testing.T) {
 	if _, err := hostbridge.StitchTransientBodies(cli, []int{1, 2}, 1e-4, false); err != nil {
 		t.Fatalf("StitchTransientBodies: %v", err)
 	}
-	if _, err := hostbridge.SplitSubSurfaceZones(cli, 5, []geom.SubSurfaceZone{{ID: "FLAP", UMin: 0.2, UMax: 0.8, WMin: 0.7, WMax: 1.0}}); err != nil {
+	if _, err := hostbridge.SplitSubSurfaceZones(cli, 5, "face:0", []geom.SubSurfaceZone{{ID: "FLAP", UMin: 0.2, UMax: 0.8, WMin: 0.7, WMax: 1.0}}); err != nil {
 		t.Fatalf("SplitSubSurfaceZones: %v", err)
 	}
 	if _, err := hostbridge.BeginViewportUVPick(cli, "p1", "Pick wing surface"); err != nil {

@@ -32,6 +32,21 @@ func TestEngineFullWorkflowAndAutomation(t *testing.T) {
 		t.Fatalf("Start failed: %v", err)
 	}
 
+	rawDesc, err := eng.Automation(wire.AutomationDescribe, nil)
+	if err != nil {
+		t.Fatalf("automation.describe failed: %v", err)
+	}
+	var desc wire.AutomationDescription
+	if err := json.Unmarshal(rawDesc, &desc); err != nil {
+		t.Fatalf("unmarshal automation.describe: %v", err)
+	}
+	if err := desc.Validate(); err != nil {
+		t.Fatalf("automation.describe invalid: %v", err)
+	}
+	if len(desc.Methods) != 7 {
+		t.Fatalf("expected 7 described automation methods, got %d", len(desc.Methods))
+	}
+
 	if _, err := eng.Automation("openvsp.ping", nil); err != nil {
 		t.Fatalf("ping failed: %v", err)
 	}
