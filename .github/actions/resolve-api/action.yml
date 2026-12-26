@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# Resolve oblikovati.org/api for CI and release builds by checking out the
+# Apache-2.0 Oblikovati.API repository at the pinned release tag, wiring a
+# local module replace, and vendoring include/oblikovati_addin.h for cgo.
+name: Resolve Oblikovati API
+description: Check out oblikovati.org/api at the pinned release tag and vendor the C ABI header.
+
+inputs:
+  api-ref:
+    description: API git ref to check out (defaults to the version pinned in go.mod).
+    required: false
+    default: ""
+
+outputs:
+  api-version:
+    description: Resolved oblikovati.org/api ref that was checked out.
+    value: ${{ steps.resolve.outputs.ref }}
+
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      env:
+        API_REF: ${{ inputs.api-ref }}
+      run: |
+        set -euo pipefail
+        ref="$API_REF"
+        if [ -z "$ref" ]; then
+          ref=$(go mod edit -json | jq -r '.Require[]|select(.Path=="oblikovati.org/api").Version')
+        fi
+        if [ -z "$ref" ] || [ "$ref" = "null" ]; then
+          echo "resolve-api: could not resolve oblikovati.org/api ref (no input, no go.mod pin)" >&2
+          exit 1
+        fi
+        echo "ref=$ref" >> "$GITHUB_OUTPUT"
+        echo "oblikovati.org/api ref: $ref"
+
+    - uses: actions/checkout@v7
+      with:
+        repository: Oblikovati/Oblikovati.API
+        ref: ${{ steps.resolve.outputs.ref }}
+        path: _api
+        persist-credentials: false
+
+    - shell: bash
+      run: |
+        set -euo pipefail
+        api_module_dir="$GITHUB_WORKSPACE/_api"
+        if [ -f "$api_module_dir/go/go.mod" ]; then
+          api_module_dir="$api_module_dir/go"
+        fi
+        if [ ! -f "$api_module_dir/go.mod" ]; then
+          echo "resolve-api: expected Go module at $api_module_dir or $api_module_dir/go" >&2
+          exit 1
+        fi
+        go mod edit -replace oblikovati.org/api="$api_module_dir"
+        go mod tidy
+        api_dir=$(go list -m -f '{{.Dir}}' oblikovati.org/api)
+        mkdir -p include
+        cp "$api_dir/include/oblikovati_addin.h" include/

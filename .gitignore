@@ -12,8 +12,10 @@
 # C ABI header vendored from oblikovati.org/api by `make sync-header`
 /include/
 
-# Build artifacts (`make build`, `make build-wasm`)
+# Build and CI staging artifacts (`make build`, `make build-wasm`, CI resolve-api)
 /build/
+/dist/
+/_api/
 
 # Test binaries and coverage outputs
 *.test
