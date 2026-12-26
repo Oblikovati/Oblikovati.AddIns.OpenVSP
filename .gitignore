@@ -1,34 +1,33 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
 # Binaries for programs and plugins
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+*.wasm
 
-# Test binary, built with `go test -c`
+# Upstream OpenVSP C++ reference clone and harvested Ground School archive (untracked local oracle)
+/reference/
+
+# C ABI header vendored from oblikovati.org/api by `make sync-header`
+/include/
+
+# Build and CI staging artifacts (`make build`, `make build-wasm`, CI resolve-api)
+/build/
+/dist/
+/_api/
+
+# Test binaries and coverage outputs
 *.test
-
-# Code coverage profiles and other test artifacts
 *.out
-coverage.html
-coverage.txt
-coverage.xml
+coverage.*
 *.coverprofile
 profile.cov
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
+# Local Go workspace file
 go.work
 go.work.sum
 
-# env file
+# Environment and local worktrees
 .env
-
-# Editor/IDE
-# .idea/
-# .vscode/
+.worktrees/

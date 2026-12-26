@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="OpenVSP Aerospace Workbench">
+  <title>OpenVSP Aerospace Workbench</title>
+  <desc>Isometric swept-wing aircraft silhouette with aerodynamic contour accents.</desc>
+  <g id="layer-body">
+    <polygon points="32,8 37,24 56,36 56,41 37,35 36,48 44,54 44,57 32,53 20,57 20,54 28,48 27,35 8,41 8,36 27,24" class="f-icon-surf-top s-icon-surf-stroke" fill="#FDE08A" stroke="#2E1D05" stroke-width="2.0" stroke-linejoin="round"/>
+    <polygon points="32,8 37,24 36,48 32,53" class="f-icon-body-side s-icon-body-stroke" fill="#677084" stroke="#181B22" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-accent">
+    <path d="M12,37 L32,27 L52,37" fill="none" class="s-accent-selection-bright" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="27" r="3.2" class="f-icon-body-top s-icon-body-stroke" fill="#D2D7E2" stroke="#181B22" stroke-width="1.4"/>
+  </g>
+</svg>
